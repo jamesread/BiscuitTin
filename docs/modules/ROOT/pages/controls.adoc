@@ -10,7 +10,7 @@ BiscuitTin works with a gamepad, a remote control (most present themselves as a 
 | A, Start, kbd:[Enter] or kbd:[Space] | Launch, or select in menus.
 | B or kbd:[Backspace] | Back. On the home screen, hide the tiles.
 | kbd:[Esc] | Back in menus. On the home screen, ask to exit.
-| Hold Guide (Xbox button) | Bring the launcher back while an app is running.
+| Hold Guide (Xbox button) | Bring the launcher back while an app is running. From a keyboard, bind a key to `biscuittin`; see xref:install.adoc#_a_key_to_bring_biscuittin_back[A key to bring BiscuitTin back].
 | LB / RB (L1 / R1), kbd:[-] / kbd:[=] | Volume down / up, on every screen. See <<volume>>.
 | Click the tray icon | Show the launcher, when a tray is available.
 | Tray menu *Exit*, kbd:[Ctrl+Q] or *More > System > Exit* | Quit without asking.

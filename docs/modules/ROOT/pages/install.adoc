@@ -75,6 +75,18 @@ For example, if the TV is off or on another input at login, X may have no monito
 The wait between tries starts at 2 seconds and doubles up to a minute, and goes back to 2 seconds after a run that lasted a minute.
 Quitting from the menu, logging out, or starting a second copy while one is running stops it.
 
+=== A key to bring BiscuitTin back
+
+Starting `biscuittin` while it is already running brings the running one to the front, focused, and exits.
+Bind that to a key in your window manager for a global "back to the launcher" shortcut, for example in i3:
+
+----
+bindsym Mod4+b exec --no-startup-id biscuittin
+bindsym XF86HomePage exec --no-startup-id biscuittin
+----
+
+With the Flatpak, use `flatpak run io.github.jamesread.biscuittin` as the command.
+
 == Building from source
 
 See xref:dev/building.adoc[].

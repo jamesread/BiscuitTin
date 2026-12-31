@@ -123,7 +123,9 @@ func startSession(cfg *config.Config, opts Options) (*session, error) {
 		return nil, err
 	}
 	fullscreen := sessionFullscreen(cfg, opts)
-	openWindow(cfg, sessionSize(opts), fullscreen)
+	if err := openWindow(cfg, sessionSize(opts), fullscreen); err != nil {
+		return nil, err
+	}
 	st := settings.Load(cfg)
 	s := newSession(cfg, opts, st, sessionUI(cfg, st, opts), sc, fullscreen)
 	s.loadRecentBackground()
@@ -256,7 +258,12 @@ func (s *session) startKeepAwake() {
 	s.awake.r = s.screenSaver
 }
 
-func openWindow(cfg *config.Config, size image.Point, fullscreen bool) {
+// errNoWindow is returned when raylib could not open the window, usually
+// because X has no monitor yet (the TV is off or on another input). Carrying
+// on would crash in the first monitor or GL call.
+var errNoWindow = errors.New("could not open the window (no display or monitor?)")
+
+func openWindow(cfg *config.Config, size image.Point, fullscreen bool) error {
 	rl.SetTraceLogLevel(rl.LogWarning)
 	flags := uint32(rl.FlagVsyncHint | rl.FlagMsaa4xHint)
 	if !fullscreen {
@@ -264,6 +271,9 @@ func openWindow(cfg *config.Config, size image.Point, fullscreen bool) {
 	}
 	rl.SetConfigFlags(flags)
 	rl.InitWindow(int32(size.X), int32(size.Y), cfg.Title)
+	if !rl.IsWindowReady() {
+		return errNoWindow
+	}
 	if fullscreen {
 		// Borderless full screen at the monitor's native mode: no video mode
 		// switch, and GLFW sets _NET_WM_STATE_FULLSCREEN, which i3 honours.
@@ -274,6 +284,7 @@ func openWindow(cfg *config.Config, size image.Point, fullscreen bool) {
 	rl.InitAudioDevice()
 	rl.SetExitKey(0)
 	rl.SetTargetFPS(60)
+	return nil
 }
 
 func (s *session) close() {

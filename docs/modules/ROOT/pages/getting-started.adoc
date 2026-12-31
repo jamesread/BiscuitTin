@@ -32,8 +32,9 @@ Ready-made tiles for RetroArch, Steam, Kodi, Jellyfin, YouTube and Spotify are o
 
 == Running it
 
-On the TV box, start BiscuitTin from your session's autostart (for example an i3 `exec` line, or a desktop autostart entry).
+On the TV box, start BiscuitTin from your session's autostart (for example an i3 `exec` line, or a desktop autostart entry), with `-respawn` so it comes back if it crashes.
 It opens full screen on the current monitor.
+See xref:install.adoc#autostart[Autostart on a TV box].
 
 To try it on a desktop first, run it in a window:
 
@@ -51,6 +52,7 @@ biscuittin -windowed
 | `-size WxH` | Run in a window of exactly this size, e.g. `1920x1080`.
 | `-debug` | Log at debug level, including every input action.
 | `-script <file>` | Drive the UI from a file of steps, then quit. Used for xref:dev/screenshots.adoc[screenshots].
+| `-respawn` | Start BiscuitTin again if it crashes or can't open its window. Quitting from the menu still quits.
 |===
 
 `biscuittin debug` (a subcommand, not `-debug`) prints JSON diagnostics from a running instance.

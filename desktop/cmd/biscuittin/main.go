@@ -3,12 +3,16 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"image"
 	"io"
 	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -19,6 +23,7 @@ import (
 	"github.com/jamesread/biscuittin/internal/installationinfo"
 	"github.com/jamesread/biscuittin/internal/instance"
 	"github.com/jamesread/biscuittin/internal/launch"
+	"github.com/jamesread/biscuittin/internal/respawn"
 )
 
 // Set at build time with -ldflags "-X main.version=... -X main.commit=... -X main.date=...".
@@ -55,12 +60,16 @@ func main() {
 	debug := flag.Bool("debug", false, "log at debug level, including input actions")
 	sizeFlag := flag.String("size", "", "window size WIDTHxHEIGHT, e.g. 1920x1080 (implies -windowed)")
 	scriptPath := flag.String("script", "", "run the steps in this file, e.g. to take screenshots, then quit")
+	respawnFlag := flag.Bool("respawn", false, "start BiscuitTin again if it crashes or cannot open its window (for TV box autostart)")
 	flag.Parse()
 
 	logger, err := newLogger(*debug)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "biscuittin: logger: %v\n", err)
 		os.Exit(1)
+	}
+	if *respawnFlag {
+		os.Exit(runRespawn(logger))
 	}
 	if code := run(logger, *configPath, *windowed, *sizeFlag, *scriptPath); code != 0 {
 		os.Exit(code)
@@ -117,6 +126,27 @@ func runApp(logger *zap.Logger, configPath string, windowed bool, sizeFlag, scri
 		return 1
 	}
 	return 0
+}
+
+// runRespawn runs this binary again as a child, without -respawn, and starts
+// it again whenever it crashes or exits with an error. A clean quit, or
+// SIGTERM/Ctrl-C to this process, stops it.
+func runRespawn(logger *zap.Logger) int {
+	defer func() { _ = logger.Sync() }()
+	self, err := os.Executable()
+	if err != nil {
+		logger.Error("respawn: cannot find own executable", zap.Error(err))
+		return 1
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	args := respawn.StripFlag(os.Args[1:], "respawn")
+	logger.Info("respawn: supervising", zap.String("executable", self), zap.Strings("args", args))
+	return respawn.Run(ctx, logger, func() *exec.Cmd {
+		cmd := exec.Command(self, args...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		return cmd
+	}, respawn.Options{})
 }
 
 // acquireInstance takes the pid file. When another BiscuitTin is running it

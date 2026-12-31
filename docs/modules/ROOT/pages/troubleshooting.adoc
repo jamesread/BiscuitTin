@@ -66,6 +66,11 @@ It exits 1 when there are problems. See xref:config.adoc#reloading[Reloading].
 
 == Common problems
 
+The screen stays blank after the TV box starts::
+If the TV was off or on another input when the session started, X may have had no monitor, and the log says `could not open the window (no display or monitor?)`.
+Start BiscuitTin with `-respawn` so it tries again; see xref:install.adoc#autostart[Autostart on a TV box].
+If the TV still shows nothing while BiscuitTin is running, check the HDMI mode with `xrandr`: some TVs show nothing for a mode they list, such as 720p at 50 Hz.
+
 A tile is dimmed and says Not installed::
 Its program isn't on the host's `PATH` (or its Flatpak isn't installed). Install it, or fix `command`; the tile updates on the next reload.
 

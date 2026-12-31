@@ -16,7 +16,7 @@ type hint struct {
 	keys    []string
 }
 
-var psButtonNames = map[string]string{"LB": "L1", "RB": "R1"}
+var psButtonNames = map[string]string{"LB": "L1", "RB": "R1", "Start": "Options"}
 
 func backHint() hint {
 	return hint{pad: []glyphRole{glyphBack}, keys: []string{"Esc"}, label: "Back"}
@@ -28,7 +28,7 @@ func homeHints() []hint {
 		{pad: []glyphRole{glyphMove}, keys: []string{"Arrows"}, label: "Move"},
 		{pad: []glyphRole{glyphBack}, label: "Hide"},
 		{keys: []string{"Esc"}, label: "Exit"},
-		{pad: []glyphRole{glyphGuide}, label: "Hold to return from an app"},
+		{pad: []glyphRole{glyphGuide}, padKeys: []string{"Start"}, label: "Hold to return from an app"},
 		{padKeys: []string{"LB", "RB"}, keys: []string{"-", "="}, label: "Volume"},
 	}
 }

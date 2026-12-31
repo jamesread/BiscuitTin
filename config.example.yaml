@@ -112,7 +112,7 @@ webControl:
 idleFadeSeconds: 20
 
 # Hide the launcher while a launched app runs. It comes back when the app
-# exits (see restoreOnExit), when Guide/Home is held on a gamepad, or when
+# exits (see restoreOnExit), when Guide/Home and Start are held together on a gamepad, or when
 # the tray icon is clicked. No tray at startup is logged and ignored.
 hideOnLaunch: true
 restoreHoldSeconds: 1.0
@@ -130,7 +130,7 @@ entries:
 
   - title: Steam
     subtitle: Big Picture
-    command: [steam, -gamepadui]
+    command: [steam, -gamepadui, "steam://open/bigpicture"]
     # When the Steam client is already running, `steam` hands off to it and
     # exits straight away, so don't treat that exit as "Steam closed".
     restoreOnExit: false

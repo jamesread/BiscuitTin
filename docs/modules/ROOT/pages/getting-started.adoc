@@ -21,7 +21,7 @@ entries:
 
   - title: Steam
     subtitle: Big Picture
-    command: [steam, -gamepadui]
+    command: [steam, -gamepadui, "steam://open/bigpicture"]
     # Steam hands off to an already running client and exits straight away,
     # so don't treat that exit as "Steam closed".
     restoreOnExit: false
@@ -67,7 +67,8 @@ It keeps running if BiscuitTin exits or is killed.
 
 With `hideOnLaunch` (the default), the launcher hides while the app runs and comes back when the app exits.
 Set `restoreOnExit: false` on an entry whose command exits straight away.
-Hold the Guide (Xbox) button, or click the tray icon, to bring the launcher back at any time.
+Hold the Guide (Xbox) button and Start together, or click the tray icon, to bring the launcher back at any time.
+Guide on its own is left to the app in front, so it still opens the Steam overlay in a Steam game.
 If the desktop has no StatusNotifier host and no XEmbed tray (polybar, tint2, and similar), startup logs that and continues.
 If a command fails within a few seconds, the launcher comes straight back and shows the error.
 

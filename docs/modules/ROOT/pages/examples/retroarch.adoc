@@ -43,6 +43,6 @@ Give that Flatpak access to your ROM directories if you keep them outside its ho
 == Notes
 
 * The icon is looked up as `RetroArch`. Leave `iconQuery` unset unless the tile shows a letter.
-* RetroArch stays running until you quit it, so leave `restoreOnExit` at the default (`true`). The launcher comes back when RetroArch exits, or when you hold Guide.
+* RetroArch stays running until you quit it, so leave `restoreOnExit` at the default (`true`). The launcher comes back when RetroArch exits, or when you hold Guide + Start.
 * If the window is small on a TV, set fullscreen in RetroArch (*Settings > Video*), or pass `-f`.
 * RetroArch's own log is appended to `~/.cache/biscuittin/retroarch.log` (see `logDir` in the xref:config.adoc[]).

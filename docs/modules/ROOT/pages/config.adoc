@@ -49,7 +49,7 @@ Running apps stay attached to their tile, matched by title.
 | Key | Default | Meaning
 
 | `hideOnLaunch` | `true` | Hide the launcher while a launched app runs. Bring it back with Guide or the tray icon.
-| `restoreHoldSeconds` | `1.0` | How long to hold Guide to bring the launcher back.
+| `restoreHoldSeconds` | `1.0` | How long to hold Guide + Start to bring the launcher back.
 | `keepAwake` | `true` | Count gamepad use as activity, so the screensaver and DPMS don't blank the screen mid-game. See xref:controls.adoc#keep-awake[Screen blanking].
 | `logDir` | `cacheDir` | Launched apps write their output to `<logDir>/<entry title>.log`.
 | `cacheDir` | `~/.cache/biscuittin` | Downloaded and rendered icons and images.

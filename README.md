@@ -96,7 +96,7 @@ sandbox doesn't limit what entries can do. See the
 | A / Start / Enter / Space | Launch |
 | B / Backspace | Back; on the home screen, hide the tiles |
 | Esc | Back in menus; on the home screen, ask to exit |
-| Hold Guide (Xbox button) | Bring the launcher back while an app is running |
+| Hold Guide (Xbox button) + Start | Bring the launcher back while an app is running |
 | Click the tray icon | Show the launcher (when a tray is available) |
 | Tray menu Exit, Ctrl+Q or More > System > Exit | Quit without asking |
 

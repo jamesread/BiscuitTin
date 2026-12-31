@@ -9,23 +9,26 @@ https://store.steampowered.com/[Steam] in Big Picture (the controller UI) is the
 entries:
   - title: Steam
     subtitle: Big Picture
-    command: [steam, -gamepadui]
+    command: [steam, -gamepadui, "steam://open/bigpicture"]
     restoreOnExit: false
 ----
 
-`-gamepadui` is Steam's current Big Picture / Steam Deck UI.
+`-gamepadui` is Steam's current Big Picture / Steam Deck UI, and starts Steam in it when Steam isn't running.
 Older Steam builds used `-bigpicture` instead.
+
+`steam://open/bigpicture` covers the other case: after you leave Big Picture, the Steam client keeps running on the desktop, and `steam -gamepadui` on its own would only show the client's main window.
+The link asks the running client to open Big Picture again.
 
 `restoreOnExit: false` is required.
 If Steam is already running, `steam` hands off to that process and exits straight away.
 BiscuitTin would otherwise treat the exit as "Steam closed" and show the home screen again on top of the client.
-Hold Guide to bring the launcher back while Steam is up.
+Hold Guide + Start to bring the launcher back while Steam is up. Guide on its own opens Steam's overlay, so BiscuitTin doesn't use it alone.
 
 == If Steam is a Flatpak
 
 [source,yaml]
 ----
-    command: [flatpak, run, com.valvesoftware.Steam, -gamepadui]
+    command: [flatpak, run, com.valvesoftware.Steam, -gamepadui, "steam://open/bigpicture"]
     restoreOnExit: false
 ----
 

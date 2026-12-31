@@ -42,6 +42,6 @@ The Flathub id is https://flathub.org/apps/org.mozilla.firefox[`org.mozilla.fire
 
 * The icon is looked up as `YouTube`.
 * Sign-in and cookies stay in the browser profile, not in BiscuitTin.
-* Hold Guide to return to the launcher without closing the browser.
+* Hold Guide + Start to return to the launcher without closing the browser.
 * To leave kiosk YouTube itself, quit the browser (for example kbd:[Alt+F4] or Firefox's exit), or use the session's usual close shortcut.
 * Output is appended to `~/.cache/biscuittin/youtube.log`.

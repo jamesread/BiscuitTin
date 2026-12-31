@@ -344,7 +344,7 @@ func (s *session) show() {
 	rl.SetWindowFocused()
 	s.hidden = false
 	s.waitingFor = -1
-	// Reset key repeat and Guide-hold state, keeping the primary device.
+	// Reset key repeat and Guide + Start hold state, keeping the primary device.
 	*s.in = input{primary: s.in.primary, pad: s.in.pad, usedInput: s.in.usedInput, padOverride: s.in.padOverride}
 	s.lastInput = rl.GetTime()
 	s.u.refreshRecent()
@@ -687,7 +687,7 @@ func (s *session) pollWhileHidden() {
 	if used, _ := gamepadActive(); used {
 		s.awake.padUsed(time.Now())
 	}
-	if s.in.guideHeldFor(s.cfg.RestoreHoldSeconds) {
+	if s.in.restoreHeldFor(s.cfg.RestoreHoldSeconds) {
 		s.show()
 	}
 	rl.WaitTime(hiddenPollSeconds)

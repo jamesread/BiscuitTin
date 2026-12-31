@@ -38,10 +38,10 @@ type input struct {
 	padOverride string
 	queued      []action
 	// recent is the last few key and CEC presses, by name, newest last.
-	recent    []string
-	held      action
-	nextFire  float64
-	guideHeld float64
+	recent      []string
+	held        action
+	nextFire    float64
+	restoreHeld float64
 	// primary is the device used most recently, which decides whether control
 	// help shows gamepad buttons or keys. pad is the gamepad last used.
 	primary   inputDevice
@@ -391,35 +391,41 @@ func (in *input) repeatHeld() action {
 	return actionNone
 }
 
-// guideHeldFor reports whether the Guide/Home button on any gamepad has been
-// held continuously for the given number of seconds. Gamepads are read even
-// when the window is hidden or unfocused, so this is how a hidden launcher is
-// brought back.
-func anyGuideDown() bool {
+// anyRestoreComboDown reports whether Guide/Home and Start are both down on
+// the same gamepad. Guide alone is left to the app in front, which matters
+// for Steam: a Guide press there opens its overlay.
+func anyRestoreComboDown() bool {
 	for g := range int32(maxGamepads) {
-		if padAvailable(g) && rl.IsGamepadButtonDown(g, rl.GamepadButtonMiddle) {
+		if padAvailable(g) && restoreComboDown(g) {
 			return true
 		}
 	}
 	return false
 }
 
-func (in *input) guideHeldFor(seconds float64) bool {
-	if !anyGuideDown() {
-		in.guideHeld = 0
-		return false
-	}
-	return in.guideHeldLongEnough(seconds)
+func restoreComboDown(g int32) bool {
+	return rl.IsGamepadButtonDown(g, rl.GamepadButtonMiddle) && rl.IsGamepadButtonDown(g, rl.GamepadButtonMiddleRight)
 }
 
-func (in *input) guideHeldLongEnough(seconds float64) bool {
-	now := rl.GetTime()
-	if in.guideHeld == 0 {
-		in.guideHeld = now
-	}
-	if now-in.guideHeld < seconds {
+// restoreHeldFor reports whether Guide + Start have been held together for
+// the given number of seconds. Gamepads are read even when the window is
+// hidden or unfocused, so this is how a hidden launcher is brought back.
+func (in *input) restoreHeldFor(seconds float64) bool {
+	if !anyRestoreComboDown() {
+		in.restoreHeld = 0
 		return false
 	}
-	in.guideHeld = 0
+	return in.restoreHeldLongEnough(seconds)
+}
+
+func (in *input) restoreHeldLongEnough(seconds float64) bool {
+	now := rl.GetTime()
+	if in.restoreHeld == 0 {
+		in.restoreHeld = now
+	}
+	if now-in.restoreHeld < seconds {
+		return false
+	}
+	in.restoreHeld = 0
 	return true
 }

@@ -375,6 +375,7 @@ func (s *session) loop() error {
 }
 
 func (s *session) tick() (bool, error) {
+	refreshPads()
 	s.drainAsync()
 	s.fetchRequestedLists()
 	s.applySettingsChange()

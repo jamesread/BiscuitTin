@@ -71,6 +71,10 @@ If the TV was off or on another input when the session started, X may have had n
 Start BiscuitTin with `-respawn` so it tries again; see xref:install.adoc#autostart[Autostart on a TV box].
 If the TV still shows nothing while BiscuitTin is running, check the HDMI mode with `xrandr`: some TVs show nothing for a mode they list, such as 720p at 50 Hz.
 
+A "Microsoft X-Box 360 pad 0" shows up that isn't plugged in::
+That is the virtual pad Steam Input creates for a controller it manages. BiscuitTin ignores it while the physical controller is also connected, and logs `ignoring Steam virtual gamepad`.
+To stop Steam creating it for an Xbox controller, turn off *Steam Input for Xbox controllers* in Steam's controller settings.
+
 A tile is dimmed and says Not installed::
 Its program isn't on the host's `PATH` (or its Flatpak isn't installed). Install it, or fix `command`; the tile updates on the next reload.
 

@@ -766,7 +766,7 @@ func (u *ui) gamepadReadings() []gamepadReading {
 	}
 	var pads []gamepadReading
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) {
+		if padAvailable(g) {
 			pads = append(pads, readGamepad(g))
 		}
 	}

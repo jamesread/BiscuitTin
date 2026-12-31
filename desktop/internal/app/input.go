@@ -83,7 +83,7 @@ func gamepadActive() (bool, int32) {
 }
 
 func padNewlyUsed(g int32) bool {
-	if !rl.IsGamepadAvailable(g) {
+	if !padAvailable(g) {
 		return false
 	}
 	if padButtonPressed(g) {
@@ -119,7 +119,7 @@ func padStickMoved(g int32) bool {
 
 func firstGamepad() (int32, bool) {
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) {
+		if padAvailable(g) {
 			return g, true
 		}
 	}
@@ -131,7 +131,7 @@ func (in *input) padName() string {
 	if in.padOverride != "" {
 		return in.padOverride
 	}
-	if rl.IsGamepadAvailable(in.pad) {
+	if padAvailable(in.pad) {
 		return rl.GetGamepadName(in.pad)
 	}
 	if g, ok := firstGamepad(); ok {
@@ -211,7 +211,7 @@ func padHeld(g, button int32, axis float32, negative bool) bool {
 }
 
 func gamepadDirectionOn(g int32) action {
-	if !rl.IsGamepadAvailable(g) {
+	if !padAvailable(g) {
 		return actionNone
 	}
 	return padDirection(g, rl.GetGamepadAxisMovement(g, rl.GamepadAxisLeftX), rl.GetGamepadAxisMovement(g, rl.GamepadAxisLeftY))
@@ -258,7 +258,7 @@ func faceOrStartPressed(g int32) bool {
 
 func gamepadActivatePressed() bool {
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) && faceOrStartPressed(g) {
+		if padAvailable(g) && faceOrStartPressed(g) {
 			return true
 		}
 	}
@@ -267,7 +267,7 @@ func gamepadActivatePressed() bool {
 
 func gamepadBackPressed() bool {
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) && rl.IsGamepadButtonPressed(g, rl.GamepadButtonRightFaceRight) {
+		if padAvailable(g) && rl.IsGamepadButtonPressed(g, rl.GamepadButtonRightFaceRight) {
 			return true
 		}
 	}
@@ -331,7 +331,7 @@ func (in *input) collectPressed() {
 func gamepadShoulders() []action {
 	var out []action
 	for g := range int32(maxGamepads) {
-		if !rl.IsGamepadAvailable(g) {
+		if !padAvailable(g) {
 			continue
 		}
 		if rl.IsGamepadButtonPressed(g, rl.GamepadButtonLeftTrigger1) {
@@ -397,7 +397,7 @@ func (in *input) repeatHeld() action {
 // brought back.
 func anyGuideDown() bool {
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) && rl.IsGamepadButtonDown(g, rl.GamepadButtonMiddle) {
+		if padAvailable(g) && rl.IsGamepadButtonDown(g, rl.GamepadButtonMiddle) {
 			return true
 		}
 	}

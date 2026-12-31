@@ -97,7 +97,7 @@ func (u *ui) gamepadCount() int {
 	names := u.padNames.get(rl.GetTime())
 	n := 0
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) && isPad(names, rl.GetGamepadName(g)) {
+		if padAvailable(g) && isPad(names, rl.GetGamepadName(g)) {
 			n++
 		}
 	}

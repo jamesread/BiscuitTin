@@ -51,7 +51,7 @@ func (u *ui) diagnostics() []diagRow {
 func countGamepads() int32 {
 	n := int32(0)
 	for g := range int32(maxGamepads) {
-		if rl.IsGamepadAvailable(g) {
+		if padAvailable(g) {
 			n++
 		}
 	}

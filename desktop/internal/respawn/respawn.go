@@ -41,53 +41,58 @@ func (o Options) withDefaults() Options {
 // Run starts the command newCmd returns, and a new one each time it exits
 // with an error or is killed. It returns 0 when the child exits 0 (the user
 // quit, or another instance was already running), and when ctx is cancelled,
-// after sending the child SIGTERM and waiting for it.
-func Run(ctx context.Context, logger *zap.Logger, newCmd func() *exec.Cmd, opts Options) int {
+// after the child has stopped. newCmd should build the command with
+// exec.CommandContext(ctx, ...): Run makes cancelling send it SIGTERM, so it
+// can clean up (pid file, log flush), rather than SIGKILL.
+func Run(ctx context.Context, logger *zap.Logger, newCmd func(context.Context) *exec.Cmd, opts Options) int {
 	opts = opts.withDefaults()
-	delay := opts.MinDelay
+	var delay time.Duration
 	for {
 		started := time.Now()
-		code, err := runOnce(ctx, newCmd())
-		if ctx.Err() != nil {
+		code, err := runOnce(newCmd(ctx))
+		if finished(ctx, code, err) {
 			return 0
 		}
-		if err == nil && code == 0 {
-			return 0
-		}
-		ran := time.Since(started)
-		if ran >= opts.StableAfter {
-			delay = opts.MinDelay
-		}
+		delay = nextDelay(delay, time.Since(started), opts)
 		logger.Warn("biscuittin exited, restarting",
 			zap.Int("exitCode", code), zap.Error(err),
-			zap.Duration("ran", ran.Round(time.Millisecond)), zap.Duration("in", delay))
-		select {
-		case <-ctx.Done():
+			zap.Duration("ran", time.Since(started).Round(time.Millisecond)), zap.Duration("in", delay))
+		if !sleep(ctx, delay) {
 			return 0
-		case <-time.After(delay):
 		}
-		delay = min(delay*2, opts.MaxDelay)
 	}
 }
 
-// runOnce runs cmd to the end. A cancelled ctx sends it SIGTERM, so it can
-// clean up (pid file, log flush) before Run returns.
-func runOnce(ctx context.Context, cmd *exec.Cmd) (int, error) {
-	if err := cmd.Start(); err != nil {
-		return -1, err
+// finished reports whether Run should stop: it was cancelled, or the child
+// quit cleanly.
+func finished(ctx context.Context, code int, err error) bool {
+	return ctx.Err() != nil || (err == nil && code == 0)
+}
+
+// nextDelay is the wait before the next start: MinDelay the first time and
+// after a run that lasted StableAfter, otherwise double the last wait, up to
+// MaxDelay.
+func nextDelay(last, ran time.Duration, opts Options) time.Duration {
+	if last == 0 || ran >= opts.StableAfter {
+		return opts.MinDelay
 	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	return min(last*2, opts.MaxDelay)
+}
+
+// sleep waits d, and reports false if ctx was cancelled first.
+func sleep(ctx context.Context, d time.Duration) bool {
 	select {
-	case err := <-done:
-		return exitCode(cmd, err)
 	case <-ctx.Done():
-		_ = cmd.Process.Signal(syscall.SIGTERM)
-		return exitCode(cmd, <-done)
+		return false
+	case <-time.After(d):
+		return true
 	}
 }
 
-func exitCode(cmd *exec.Cmd, err error) (int, error) {
+// runOnce runs cmd to the end and returns its exit code.
+func runOnce(cmd *exec.Cmd) (int, error) {
+	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
+	err := cmd.Run()
 	var exitErr *exec.ExitError
 	if err != nil && !errors.As(err, &exitErr) {
 		return -1, err
@@ -104,11 +109,18 @@ func StripFlag(args []string, name string) []string {
 		if a == "--" {
 			return append(out, args[i:]...)
 		}
-		trimmed := strings.TrimPrefix(strings.TrimPrefix(a, "-"), "-")
-		if a != trimmed && (trimmed == name || strings.HasPrefix(trimmed, name+"=")) {
-			continue
+		if !isFlag(a, name) {
+			out = append(out, a)
 		}
-		out = append(out, a)
 	}
 	return out
+}
+
+// isFlag reports whether arg is -name, --name or either with =value.
+func isFlag(arg, name string) bool {
+	trimmed := strings.TrimPrefix(strings.TrimPrefix(arg, "-"), "-")
+	if trimmed == arg {
+		return false
+	}
+	return trimmed == name || strings.HasPrefix(trimmed, name+"=")
 }

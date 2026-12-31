@@ -17,11 +17,11 @@ var fast = Options{MinDelay: time.Millisecond, MaxDelay: 4 * time.Millisecond, S
 
 // counted returns a newCmd whose child appends a line to a file on each
 // start, then runs script with $1 set to that file, and a count of starts.
-func counted(t *testing.T, script string) (newCmd func() *exec.Cmd, starts func() int) {
+func counted(t *testing.T, script string) (newCmd func(context.Context) *exec.Cmd, starts func() int) {
 	t.Helper()
 	runs := filepath.Join(t.TempDir(), "runs")
-	newCmd = func() *exec.Cmd {
-		return exec.Command("sh", "-c", `echo x >>"$1"; `+script, "sh", runs)
+	newCmd = func(ctx context.Context) *exec.Cmd {
+		return exec.CommandContext(ctx, "sh", "-c", `echo x >>"$1"; `+script, "sh", runs)
 	}
 	starts = func() int {
 		raw, err := os.ReadFile(runs)
@@ -56,7 +56,7 @@ func TestCrashAndErrorRestart(t *testing.T) {
 
 func TestCancelStopsChild(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	newCmd := func() *exec.Cmd { return exec.Command("sleep", "30") }
+	newCmd := func(ctx context.Context) *exec.Cmd { return exec.CommandContext(ctx, "sleep", "30") }
 	done := make(chan int, 1)
 	go func() { done <- Run(ctx, zap.NewNop(), newCmd, fast) }()
 	time.Sleep(50 * time.Millisecond)
@@ -76,15 +76,33 @@ func TestStartErrorRetries(t *testing.T) {
 	defer cancel()
 	missing := filepath.Join(t.TempDir(), "missing")
 	starts := 0
-	newCmd := func() *exec.Cmd {
+	newCmd := func(ctx context.Context) *exec.Cmd {
 		starts++
-		return exec.Command(missing)
+		return exec.CommandContext(ctx, missing)
 	}
 	if code := Run(ctx, zap.NewNop(), newCmd, fast); code != 0 {
 		t.Fatalf("code %d", code)
 	}
 	if starts < 2 {
 		t.Fatalf("started %d times, want retries", starts)
+	}
+}
+
+func TestNextDelay(t *testing.T) {
+	o := Options{}.withDefaults()
+	steps := []struct {
+		last, ran, want time.Duration
+	}{
+		{0, 0, 2 * time.Second},
+		{2 * time.Second, time.Second, 4 * time.Second},
+		{32 * time.Second, time.Second, time.Minute},
+		{time.Minute, time.Second, time.Minute},
+		{time.Minute, 2 * time.Minute, 2 * time.Second},
+	}
+	for _, st := range steps {
+		if got := nextDelay(st.last, st.ran, o); got != st.want {
+			t.Errorf("nextDelay(%v, %v) = %v, want %v", st.last, st.ran, got, st.want)
+		}
 	}
 }
 

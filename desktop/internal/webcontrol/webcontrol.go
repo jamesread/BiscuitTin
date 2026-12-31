@@ -218,9 +218,30 @@ func (wc *Server) URL() string {
 	return fmt.Sprintf("http://%s/", ListenAddr(config.WebControlConfig{Port: wc.port}))
 }
 
-// lanAddress finds the IPv4 address used for the default route. Dialling UDP
-// sends no packets; it only selects a source address.
+// lanCacheFor is how long a found LAN address is reused. The launcher asks
+// for the URL every frame, and the address rarely changes.
+const lanCacheFor = 30 * time.Second
+
+var lanCache struct {
+	at   time.Time
+	addr string
+	mu   sync.Mutex
+}
+
+// lanAddress is lookupLANAddress, reused for lanCacheFor.
 func lanAddress() string {
+	lanCache.mu.Lock()
+	defer lanCache.mu.Unlock()
+	if lanCache.addr == "" || time.Since(lanCache.at) >= lanCacheFor {
+		lanCache.addr = lookupLANAddress()
+		lanCache.at = time.Now()
+	}
+	return lanCache.addr
+}
+
+// lookupLANAddress finds the IPv4 address used for the default route. Dialling
+// UDP sends no packets; it only selects a source address.
+func lookupLANAddress() string {
 	conn, err := (&net.Dialer{}).DialContext(context.Background(), "udp4", "192.0.2.1:9")
 	if err == nil {
 		defer func() { _ = conn.Close() }()

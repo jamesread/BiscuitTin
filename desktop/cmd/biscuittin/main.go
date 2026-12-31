@@ -68,12 +68,17 @@ func main() {
 		fmt.Fprintf(os.Stderr, "biscuittin: logger: %v\n", err)
 		os.Exit(1)
 	}
-	if *respawnFlag {
-		os.Exit(runRespawn(logger))
-	}
-	if code := run(logger, *configPath, *windowed, *sizeFlag, *scriptPath); code != 0 {
+	if code := start(logger, *respawnFlag, *configPath, *windowed, *sizeFlag, *scriptPath); code != 0 {
 		os.Exit(code)
 	}
+}
+
+// start runs the launcher, or with -respawn supervises a child that does.
+func start(logger *zap.Logger, respawnFlag bool, configPath string, windowed bool, sizeFlag, scriptPath string) int {
+	if respawnFlag {
+		return runRespawn(logger)
+	}
+	return run(logger, configPath, windowed, sizeFlag, scriptPath)
 }
 
 // run is main without os.Exit, so the deferred log flush always happens.
@@ -142,11 +147,16 @@ func runRespawn(logger *zap.Logger) int {
 	defer stop()
 	args := respawn.StripFlag(os.Args[1:], "respawn")
 	logger.Info("respawn: supervising", zap.String("executable", self), zap.Strings("args", args))
-	return respawn.Run(ctx, logger, func() *exec.Cmd {
-		cmd := exec.Command(self, args...)
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-		return cmd
+	return respawn.Run(ctx, logger, func(ctx context.Context) *exec.Cmd {
+		return childCommand(ctx, self, args)
 	}, respawn.Options{})
+}
+
+// childCommand runs this binary again, sharing stdin, stdout and stderr.
+func childCommand(ctx context.Context, self string, args []string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, self, args...) //nolint:gosec // G204: re-runs this binary (os.Executable) with its own arguments
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return cmd
 }
 
 // acquireInstance takes the pid file. When another BiscuitTin is running it

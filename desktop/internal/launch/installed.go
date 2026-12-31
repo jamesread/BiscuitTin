@@ -53,8 +53,7 @@ func Installed(cmd []string) (installed, known bool) {
 	if err == nil {
 		return true, true
 	}
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
+	if _, ok := errors.AsType[*exec.ExitError](err); ok {
 		return false, true
 	}
 	return false, false

@@ -102,12 +102,14 @@ type session struct {
 	webURL           string
 	installedGen     int
 	configCheckAt    float64
+	snapshotAt       float64
 	bgNext           float64
 	bgShownAt        float64
 	lastInput        float64
 	idleFade         float64
 	hideAt           float64
 	waitingFor       int
+	targetFPS        int32
 	iconsPending     atomic.Int32
 	bgPending        bool
 	hidden           bool
@@ -283,7 +285,7 @@ func openWindow(cfg *config.Config, size image.Point, fullscreen bool) error {
 	}
 	rl.InitAudioDevice()
 	rl.SetExitKey(0)
-	rl.SetTargetFPS(60)
+	rl.SetTargetFPS(focusedFPS)
 	return nil
 }
 
@@ -442,7 +444,31 @@ func (s *session) advanceFrame() (bool, error) {
 	if s.hideIfDue() {
 		return false, nil
 	}
+	s.throttleWhenUnfocused()
 	return s.handleVisibleFrame()
+}
+
+// Frame rates for the visible launcher, with and without input focus.
+const (
+	focusedFPS   = 60
+	unfocusedFPS = 15
+)
+
+// throttleWhenUnfocused draws fewer frames while another window has focus,
+// so the launcher idles behind an app that didn't hide it. Scripted runs
+// (screenshots) have no window manager focus, so they keep the full rate.
+func (s *session) throttleWhenUnfocused() {
+	if s.sc != nil {
+		return
+	}
+	want := int32(focusedFPS)
+	if !rl.IsWindowFocused() {
+		want = unfocusedFPS
+	}
+	if want != s.targetFPS {
+		s.targetFPS = want
+		rl.SetTargetFPS(want)
+	}
 }
 
 func (s *session) drainAsync() {
@@ -626,10 +652,32 @@ func (s *session) syncServers() {
 	if s.debugSrv == nil && s.web == nil {
 		return
 	}
+	// The snapshot asks X about monitors and the window, so build it about
+	// once a second rather than every frame (less often while hidden).
+	// Scripted runs read it straight after each step, so keep it fresh there.
+	now := rl.GetTime()
+	if s.sc == nil && now < s.snapshotAt {
+		return
+	}
+	s.snapshotAt = now + snapshotEvery(s.hidden)
 	snap := s.u.debugSnapshot(s.hidden)
 	s.debugBridge.Publish(snap)
 	s.bridge.PublishDiagnostics(snap)
 }
+
+// snapshotEvery is how often, in seconds, syncServers rebuilds the
+// diagnostics snapshot.
+func snapshotEvery(hidden bool) float64 {
+	if hidden {
+		return 5
+	}
+	return 1
+}
+
+// hiddenPollSeconds is the wait between input polls while hidden: often
+// enough to catch a held Guide button and remote commands, rarely enough to
+// stay out of the way of the app in front.
+const hiddenPollSeconds = 0.1
 
 func (s *session) pollWhileHidden() {
 	drainRemote(s.bridge, s.changeVolume)
@@ -641,7 +689,7 @@ func (s *session) pollWhileHidden() {
 	if s.in.guideHeldFor(s.cfg.RestoreHoldSeconds) {
 		s.show()
 	}
-	rl.WaitTime(0.03)
+	rl.WaitTime(hiddenPollSeconds)
 }
 
 func (s *session) hideIfDue() bool {
